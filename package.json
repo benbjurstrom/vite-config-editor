@@ -1,7 +1,7 @@
 {
   "name": "vite-config-editor",
   "version": "0.0.0-development",
-  "description": "A template for creating npm packages using TypeScript and VSCode",
+  "description": "Fluent, idempotent edits to vite.config.ts via ts-morph",
   "main": "./lib/index.js",
   "files": [
     "lib/**/*"
@@ -31,20 +31,23 @@
     "node": ">=12.0"
   },
   "keywords": [
-    "boilerplate",
-    "template",
+    "vite",
+    "config",
+    "editor",
     "typescript",
-    "vscode",
-    "jest",
-    "husky",
-    "commitizen",
-    "semantic-release",
-    "codecov"
+    "ts-morph",
+    "ast",
+    "build-tool",
+    "configuration",
+    "plugins"
   ],
   "bugs": {
     "url": "https://github.com/benbjurstrom/vite-config-editor/issues"
   },
   "homepage": "https://github.com/benbjurstrom/vite-config-editor#readme",
+  "dependencies": {
+    "ts-morph": "^21.0.1"
+  },
   "devDependencies": {
     "@ryansonshine/commitizen": "^4.2.8",
     "@ryansonshine/cz-conventional-changelog": "^3.3.4",

@@ -1,13 +1,24 @@
-import { myPackage } from '../src';
+import { ViteConfigEditor, PluginSpec } from '../src';
 
-describe('index', () => {
-  describe('myPackage', () => {
-    it('should return a string containing the message', () => {
-      const message = 'Hello';
+describe('ViteConfigEditor', () => {
+  describe('PluginSpec type', () => {
+    it('should allow valid plugin specifications', () => {
+      const pluginSpec: PluginSpec = {
+        from: '@vitejs/plugin-react',
+        callee: 'react',
+        argsText: '()',
+        importKind: 'default',
+      };
 
-      const result = myPackage(message);
+      expect(pluginSpec).toBeDefined();
+      expect(pluginSpec.from).toBe('@vitejs/plugin-react');
+    });
+  });
 
-      expect(result).toMatch(message);
+  describe('ViteConfigEditor class', () => {
+    it('should be defined and exportable', () => {
+      expect(ViteConfigEditor).toBeDefined();
+      expect(typeof ViteConfigEditor.open).toBe('function');
     });
   });
 });
