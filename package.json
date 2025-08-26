@@ -14,7 +14,7 @@
     "prepare": "husky install",
     "semantic-release": "semantic-release",
     "test:watch": "jest --watch",
-    "test": "jest --coverage",
+    "test": "node --max-old-space-size=512 node_modules/.bin/jest",
     "typecheck": "tsc --noEmit"
   },
   "repository": {

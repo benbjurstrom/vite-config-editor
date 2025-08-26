@@ -10,6 +10,12 @@ module.exports = {
     'ts-jest': {
       diagnostics: false,
       isolatedModules: true,
+      tsconfig: {
+        target: 'ES2015',
+        module: 'commonjs'
+      }
     },
   },
+  maxWorkers: 1,
+  bail: true
 };
