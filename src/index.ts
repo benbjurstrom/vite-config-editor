@@ -15,7 +15,7 @@ export class ViteConfigEditor {
   private project: Project;
   private file: SourceFile;
 
-  static open(filePath: string) {
+  static open(filePath: string): ViteConfigEditor {
     const project = new Project({
       useInMemoryFileSystem: false,
       skipAddingFilesFromTsConfig: true,
@@ -35,7 +35,7 @@ export class ViteConfigEditor {
   }
 
   /** Ensure `export default defineConfig({...})` and import { defineConfig } from 'vite' */
-  ensureDefineConfigWrap() {
+  ensureDefineConfigWrap(): ViteConfigEditor {
     const exported = this.getDefaultExportExpr();
 
     // Ensure defineConfig import
@@ -62,7 +62,7 @@ export class ViteConfigEditor {
   }
 
   /** Ensure a default import: `import local from 'from'` */
-  ensureDefaultImport(from: string, local: string) {
+  ensureDefaultImport(from: string, local: string): ViteConfigEditor {
     const existing = this.file
       .getImportDeclarations()
       .find(id => id.getModuleSpecifierValue() === from);
@@ -86,7 +86,11 @@ export class ViteConfigEditor {
   }
 
   /** Ensure a named import: `import { name as alias } from 'from'` */
-  ensureNamedImport(from: string, name: string, alias?: string) {
+  ensureNamedImport(
+    from: string,
+    name: string,
+    alias?: string
+  ): ViteConfigEditor {
     const existing = this.file
       .getImportDeclarations()
       .find(id => id.getModuleSpecifierValue() === from);
@@ -110,7 +114,7 @@ export class ViteConfigEditor {
   }
 
   /** Add a plugin call into `plugins: []` if it's missing. Also ensures import exists. */
-  ensurePluginCall(spec: PluginSpec) {
+  ensurePluginCall(spec: PluginSpec): ViteConfigEditor {
     const argsText = spec.argsText ?? '()';
 
     // Ensure import first
@@ -152,7 +156,7 @@ export class ViteConfigEditor {
    * path: dot-separated (e.g. "server.port", "resolve.alias").
    * valueText: any valid TS expression as text (we do not stringify on your behalf).
    */
-  setProperty(path: string, valueText: string) {
+  setProperty(path: string, valueText: string): ViteConfigEditor {
     const keys = path.split('.').filter(Boolean);
     const obj = this.getExportedConfigObject();
     this.ensureObjectProperty(
@@ -167,7 +171,7 @@ export class ViteConfigEditor {
   }
 
   /** Ensure an array contains a unique string literal item. */
-  addUniqueStringToArray(path: string, literal: string) {
+  addUniqueStringToArray(path: string, literal: string): ViteConfigEditor {
     const keys = path.split('.').filter(Boolean);
     const obj = this.getExportedConfigObject();
     const prop = this.ensureObjectProperty(obj, keys, () => '[]');
@@ -184,8 +188,74 @@ export class ViteConfigEditor {
     return this;
   }
 
+  /**
+   * Add a string to an array within a plugin call's arguments
+   * @param pluginName - The plugin identifier (e.g. 'laravel')
+   * @param argPath - Path within the argument object (e.g. 'input')
+   * @param value - The string value to add
+   */
+  addToPluginArrayArg(
+    pluginName: string,
+    argPath: string,
+    value: string
+  ): ViteConfigEditor {
+    const obj = this.getExportedConfigObject();
+    const pluginsProp = this.ensureObjectProperty(obj, ['plugins'], () => '[]');
+    const arr = pluginsProp.getInitializerIfKindOrThrow(
+      SyntaxKind.ArrayLiteralExpression
+    );
+
+    // Find the plugin call
+    const pluginCall = arr.getElements().find(el => {
+      if (!Node.isCallExpression(el)) return false;
+      const callee = el.getExpression();
+      return Node.isIdentifier(callee) && callee.getText() === pluginName;
+    });
+
+    if (!pluginCall || !Node.isCallExpression(pluginCall)) {
+      throw new Error(`Plugin ${pluginName} not found`);
+    }
+
+    // Get the first argument (assuming object literal)
+    const [arg] = pluginCall.getArguments();
+    if (!arg || !Node.isObjectLiteralExpression(arg)) {
+      throw new Error(`Plugin ${pluginName} doesn't have an object argument`);
+    }
+
+    // Navigate to the array property
+    const inputProp = arg.getProperty(argPath);
+    if (!inputProp || !Node.isPropertyAssignment(inputProp)) {
+      throw new Error(`Property ${argPath} not found in ${pluginName} plugin`);
+    }
+
+    const inputArray = inputProp.getInitializerIfKindOrThrow(
+      SyntaxKind.ArrayLiteralExpression
+    );
+
+    // Check if value already exists
+    const exists = inputArray
+      .getElements()
+      .some(el => el.getText().includes(value));
+
+    if (!exists) {
+      // Find position after app.css for better organization
+      const elements = inputArray.getElements();
+      const appCssIndex = elements.findIndex(el =>
+        el.getText().includes('app.css')
+      );
+
+      if (appCssIndex !== -1) {
+        inputArray.insertElement(appCssIndex + 1, `'${value}'`);
+      } else {
+        inputArray.addElement(`'${value}'`);
+      }
+    }
+
+    return this;
+  }
+
   /** Persist edits to disk. */
-  async save() {
+  async save(): Promise<ViteConfigEditor> {
     // Keep file tidy but do not aggressively reformat user code
     this.file.formatText({ indentSize: 2, convertTabsToSpaces: true });
     await this.project.save();
